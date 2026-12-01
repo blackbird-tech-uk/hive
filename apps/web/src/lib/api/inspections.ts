@@ -14,6 +14,7 @@ export interface ScannerInspection extends InspectionChecks {
   organization_id: string
   device_id: string
   inspected_by_user_id: string
+  inspector_name?: string | null
   inspected_at: string
 }
 
