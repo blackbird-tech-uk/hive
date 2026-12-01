@@ -493,12 +493,14 @@ const loadLocation = useCallback(
   const handleApplicationCommand = useCallback(
     async (
       command:
+        | 'DISABLE_KEYBOARD'
+        | 'RESTORE_KEYBOARD'
         | 'LAUNCH_APP'
         | 'FORCE_STOP_APP'
         | 'UNINSTALL_APP',
       application: InstalledApplication,
     ) => {
-      await sendCommand(command, {
+      await sendCommand(command, command === 'DISABLE_KEYBOARD' || command === 'RESTORE_KEYBOARD' ? {} : {
         package_name: application.package_name,
         app_name: application.app_name,
       })
