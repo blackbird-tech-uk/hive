@@ -361,6 +361,9 @@ loadDeviceWithToken(
                     "Could not load device from Hive",
                     error,
                 )
+
+                // Network-constrained work resumes when connectivity returns.
+                HeartbeatScheduler.schedule(applicationContext)
             }
 
             _uiState.value =
