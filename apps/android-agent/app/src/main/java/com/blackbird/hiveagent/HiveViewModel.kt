@@ -22,6 +22,8 @@ data class HiveUiState(
     val isLoading: Boolean = true,
     val isEnrolling: Boolean = false,
     val isEnrolled: Boolean = false,
+    val hasSavedCredentials: Boolean = false,
+    val authenticationRejected: Boolean = false,
     val device: DeviceAgentResponse? = null,
     val error: String? = null,
 )
@@ -52,9 +54,7 @@ class HiveViewModel(
         )
 
         _uiState.value =
-            HiveUiState(
-                isLoading = true,
-            )
+            _uiState.value.copy(isLoading = true, error = null)
 
         try {
             val storedToken =
@@ -254,28 +254,6 @@ loadDeviceWithToken(
     serverUrl = storedServerUrl,
 )
 
-                if (storedToken.isNullOrBlank()) {
-                    throw IllegalStateException(
-                        "The device token could not be read after saving.",
-                    )
-                }
-
-                if (storedToken != deviceToken) {
-                    throw IllegalStateException(
-                        "The stored device token does not match " +
-                                "the enrolment response.",
-                    )
-                }
-
-                Log.d(
-                    LOG_TAG,
-                    "Device token saved and verified",
-                )
-
-              loadDeviceWithToken(
-    deviceToken = storedToken,
-    serverUrl = storedServerUrl,
-)
             } catch (error: Exception) {
                 Log.e(
                     LOG_TAG,
@@ -343,6 +321,7 @@ loadDeviceWithToken(
                 HiveUiState(
                     isLoading = false,
                     isEnrolled = true,
+                    hasSavedCredentials = true,
                     device = device,
                 )
 
@@ -373,11 +352,9 @@ loadDeviceWithToken(
                     applicationContext,
                 )
 
-                tokenStorage.clearDeviceToken()
-
-                Log.e(
+                Log.w(
                     LOG_TAG,
-                    "Invalid device token removed from local storage",
+                    "Device credential retained for retry or explicit re-enrolment",
                 )
             } else {
                 Log.e(
@@ -385,12 +362,18 @@ loadDeviceWithToken(
                     "Could not load device from Hive",
                     error,
                 )
+
+                // Network-constrained work resumes when connectivity returns.
+                HeartbeatScheduler.schedule(applicationContext)
             }
 
             _uiState.value =
                 HiveUiState(
                     isLoading = false,
                     isEnrolled = false,
+                    hasSavedCredentials = true,
+                    authenticationRejected = error is HttpException && error.code() == 401,
+                    device = _uiState.value.device,
                     error = readableError(error),
                 )
         }
