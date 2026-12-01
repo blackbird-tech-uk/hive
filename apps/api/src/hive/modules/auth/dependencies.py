@@ -34,6 +34,8 @@ def get_current_user(
 
     try:
         payload = decode_access_token(credentials.credentials)
+        if payload.get("type") != "access" or "exp" not in payload:
+            raise credentials_error
         subject = payload.get("sub")
 
         if not subject:
