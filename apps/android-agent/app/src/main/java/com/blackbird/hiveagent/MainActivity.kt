@@ -210,6 +210,10 @@ fun HiveAgentScreen(
                 },            )
         }
 
+        uiState.hasSavedCredentials -> {
+            RecoveryScreen(uiState, hiveViewModel::loadDevice)
+        }
+
         else -> {
             EnrolmentScreen(
     error = uiState.error,
@@ -630,3 +634,45 @@ private fun EnrolledDeviceScreen(
 }
 
 
+
+
+@Composable
+private fun RecoveryScreen(
+    state: HiveUiState,
+    onRetry: () -> Unit,
+) {
+    LaunchedEffect(state.authenticationRejected) {
+        if (!state.authenticationRejected) {
+            kotlinx.coroutines.delay(15000)
+            onRetry()
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Hive Agent", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            if (state.authenticationRejected) "Authentication required"
+            else "Connection unavailable",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        state.device?.let { device ->
+            Text("Hive ID: ${device.hive_id}")
+            Text("Asset ID: ${device.asset_id}")
+        }
+        Text("Saved device credentials are retained.")
+        Text(
+            if (state.authenticationRejected)
+                "Contact your HIVE administrator if retrying does not work."
+            else "HIVE will retry automatically when connectivity returns.",
+        )
+        state.error?.let { Text(it) }
+        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            Text("Retry connection")
+        }
+    }
+}
