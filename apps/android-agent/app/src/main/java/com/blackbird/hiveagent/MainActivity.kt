@@ -608,6 +608,8 @@ private fun EnrolledDeviceScreen(
             }
         }
 
+        DeviceMaintenanceCard()
+
         Button(
             onClick = onRefresh,
             modifier =
@@ -630,3 +632,51 @@ private fun EnrolledDeviceScreen(
 }
 
 
+
+@Composable
+private fun DeviceMaintenanceCard() {
+    val context = LocalContext.current
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun openUpdater(intent: Intent) {
+        error = null
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            error = "Update utility is unavailable on this device."
+        } catch (_: SecurityException) {
+            error = "Android does not permit HIVE to open this update utility."
+        }
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Device maintenance", style = MaterialTheme.typography.titleMedium)
+            Text("Firmware: ${Build.DISPLAY}")
+            Text("Security patch: ${Build.VERSION.SECURITY_PATCH.ifBlank { "Unknown" }}")
+            Text("Open the vendor utilities to check available updates. HIVE does not install updates automatically.")
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    openUpdater(Intent(Intent.ACTION_MAIN).apply {
+                        addCategory(Intent.CATEGORY_LAUNCHER)
+                        setPackage("com.unitech.usus")
+                    })
+                },
+            ) { Text("Application updates") }
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    openUpdater(Intent().setComponent(ComponentName(
+                        "com.unitech.genericupdate",
+                        "com.unitech.genericupdate.UpdateMainActivity",
+                    )))
+                },
+            ) { Text("System and security updates") }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
