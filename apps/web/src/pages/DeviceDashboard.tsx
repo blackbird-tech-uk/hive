@@ -24,6 +24,7 @@ import {
 } from 'react-router-dom'
 
 import { ApplicationInventoryPanel } from '../components/devices/ApplicationInventoryPanel'
+import { ScannerInspectionPanel } from '../components/devices/ScannerInspectionPanel'
 import { StatusBadge } from '../components/devices/StatusBadge'
 import {
   createDeviceCommand,
@@ -179,7 +180,7 @@ function getCommandActivityTime(
 
 export function DeviceDashboardPage() {
 const [activeTab, setActiveTab] =
-  useState<'overview' | 'activity' | 'applications' | 'location'>(
+  useState<'overview' | 'activity' | 'applications' | 'location' | 'inspections'>(
     'overview',
   )
 
@@ -1247,7 +1248,20 @@ useEffect(() => {
         >
           Notes
         </button>
+        <button
+          className={activeTab === 'inspections' ? 'device-dashboard-tab device-dashboard-tab-active' : 'device-dashboard-tab'}
+          onClick={() => setActiveTab('inspections')}
+          type="button"
+        >
+          Inspections
+        </button>
       </nav>
+
+      {activeTab === 'inspections' && (
+        <section className="device-dashboard-panel" aria-label="Scanner inspections">
+          <ScannerInspectionPanel organizationId={device.organization_id} deviceId={device.id} />
+        </section>
+      )}
 
       {activeTab === 'location' && (
         <section className="device-dashboard-panel" aria-label="Device location history">
