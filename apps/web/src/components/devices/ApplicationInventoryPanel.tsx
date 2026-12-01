@@ -12,6 +12,8 @@ import type {
 } from '../../lib/api'
 
 type ApplicationCommand =
+  | 'DISABLE_KEYBOARD'
+  | 'RESTORE_KEYBOARD'
   | 'LAUNCH_APP'
   | 'FORCE_STOP_APP'
   | 'UNINSTALL_APP'
@@ -300,6 +302,7 @@ export function ApplicationInventoryPanel({
                           Launch
                         </button>
 
+                        {application.package_name === 'com.blackbird.hiveagent' ? <span>Protected</span> : <>
                         <button
                           className="device-app-action"
                           disabled={sendingCommand !== null}
@@ -333,6 +336,11 @@ export function ApplicationInventoryPanel({
                           <Trash2 aria-hidden="true" size={15} />
                           Uninstall
                         </button>
+                        </>}
+                        {application.package_name === 'io.github.visnkmr.nokeyboard' && <>
+                          <button type="button" className="device-app-action" disabled={sendingCommand !== null} onClick={() => void handleCommand('DISABLE_KEYBOARD', application)}>Disable keyboard</button>
+                          <button type="button" className="device-app-action" disabled={sendingCommand !== null} onClick={() => void handleCommand('RESTORE_KEYBOARD', application)}>Restore keyboard</button>
+                        </>}
                       </div>
                     </td>
                   </tr>
