@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from hive.db.session import get_db
+from hive.modules.auth.dependencies import CurrentUser
 from hive.modules.device_commands.schemas import (
     DeviceCommandCreate,
     DeviceCommandResponse,
@@ -17,6 +18,8 @@ from hive.modules.device_commands.service import (
     DeviceCommandService,
     DeviceNotFoundError,
 )
+
+from hive.modules.devices.service import DevicePermissionDeniedError, DeviceService
 
 router = APIRouter(
     prefix="/device-commands",
@@ -36,15 +39,25 @@ def create_device_command(
     device_id: uuid.UUID,
     payload: DeviceCommandCreate,
     db: DatabaseSession,
+    current_user: CurrentUser,
 ) -> DeviceCommandResponse:
     service = DeviceCommandService(db)
 
     try:
+        DeviceService(db)._require_permission(
+            organization_id=organization_id,
+            actor=current_user,
+            permission_code="devices.update",
+        )
         return service.create_command(
             organization_id=organization_id,
             device_id=device_id,
             payload=payload,
         )
+    except DevicePermissionDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except DeviceNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
