@@ -4,6 +4,9 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, RefreshCw, Search, Package
 import { TopBar } from '../components/layout/TopBar'
 import { getAssignments, getDevices, getEvents, type Assignment, type Event, type Device } from '../lib/api'
 
+import { listScannerInspections, type ScannerInspection } from '../lib/api/inspections'
+import { packingReadiness } from '../lib/api/readiness'
+
 const IDLE_WARNING_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -24,6 +27,8 @@ export function InventoryPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [eventFilter, setEventFilter] = useState('all')
+  const [inspectionRecords, setInspectionRecords] = useState<Record<string, ScannerInspection | null>>({})
+  const [inspectionLoading, setInspectionLoading] = useState(false)
   const [batteryFilter, setBatteryFilter] = useState(false)
   const [readinessFilter, setReadinessFilter] = useState<'all' | 'attention'>('all')
   const [loading, setLoading] = useState(true)
@@ -55,6 +60,35 @@ export function InventoryPage() {
     [device.asset_id, device.hive_id, device.serial_number, device.model, device.condition, device.status]
       .some((value) => value?.toLowerCase().includes(query.toLowerCase().trim())),
   ), [devices, query, readinessFilter, now, batteryFilter, eventFilter, assignments])
+
+  const eventDevices = useMemo(() => eventFilter === 'all' ? [] : devices.filter(device =>
+    assignments.some(a => a.device_id === device.id && a.event_id === eventFilter && a.status === 'assigned')
+  ), [devices, assignments, eventFilter])
+
+  useEffect(() => {
+    let active = true
+    setInspectionRecords({})
+    setInspectionLoading(eventDevices.length > 0)
+    async function load() {
+      const records: Record<string, ScannerInspection | null> = {}
+      for (let i = 0; i < eventDevices.length && active; i += 5) {
+        await Promise.all(eventDevices.slice(i, i + 5).map(async device => {
+          try {
+            const rows = await listScannerInspections(device.organization_id, device.id)
+            records[device.id] = rows[0] ?? null
+          } catch {
+            // Missing results remain unavailable, never ready.
+          }
+        }))
+      }
+      if (active) {
+        setInspectionRecords(records)
+        setInspectionLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [eventDevices])
 
   const needingAttention = devices.filter((device) =>
     device.condition !== 'good' || device.status === 'repair' || device.status === 'lost',
@@ -105,6 +139,15 @@ export function InventoryPage() {
           <button className="secondary-button" type="button" aria-pressed={readinessFilter === 'attention'} onClick={() => setReadinessFilter((current) => current === 'all' ? 'attention' : 'all')}>{readinessFilter === 'attention' ? 'Show all' : 'Show idle / never seen'}</button>
           <button className="secondary-button" type="button" disabled={loading} onClick={() => void refresh()}><RefreshCw size={16}/> Refresh</button>
         </div>
+        {eventFilter !== 'all' && <section aria-label="Event packing readiness">
+          <h2>Ready for show</h2>
+          <p>{eventDevices.length} assigned scanners. Passed inspections are valid for seven days, including while packed offline.</p>
+          {inspectionLoading ? <p>Loading inspection results…</p> : <div className="metric-grid">
+            {(['Ready', 'Needs inspection', 'Failed', 'Unavailable'] as const).map(status =>
+              <article key={status} className="device-dashboard-summary-card"><div><span>{status}</span><strong>{eventDevices.filter(device => packingReadiness(device, inspectionRecords[device.id], now) === status).length}</strong></div></article>
+            )}
+          </div>}
+        </section>}
         <p>{filtered.length} of {devices.length} scanners shown. Event filter includes currently assigned scanners only. Battery filter excludes devices with no reported battery reading.</p>
         <div style={{overflowX: 'auto'}}>
           <table style={{width: '100%', textAlign: 'left', borderCollapse: 'separate', borderSpacing: '0 12px'}}>
@@ -117,7 +160,7 @@ export function InventoryPage() {
                   <td>{device.serial_number || 'Not recorded'}</td>
                   <td>{device.condition || 'Unknown'}</td>
                   <td>{device.status || 'Unknown'}</td>
-                  <td>{readiness(device, now) === 'idle' ? 'Idle > 30 days — inspect' : readiness(device, now) === 'never' ? 'Never checked in — inspect' : 'Recently connected — manual checks still required'}</td>
+                  <td>{eventFilter !== 'all' ? (inspectionLoading ? 'Checking…' : packingReadiness(device, inspectionRecords[device.id], now)) : readiness(device, now) === 'idle' ? 'Idle > 30 days — inspect' : readiness(device, now) === 'never' ? 'Never checked in — inspect' : 'Recently connected — manual checks still required'}</td>
                   <td>{device.last_seen_at ? new Date(device.last_seen_at).toLocaleString('en-GB') : 'Never'}</td>
                   <td><Link to={`/devices/${device.id}`}>View</Link></td>
                 </tr>
