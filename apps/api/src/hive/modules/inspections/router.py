@@ -13,6 +13,7 @@ from hive.modules.devices.service import (
 )
 from hive.modules.inspections.models import ScannerInspection
 from hive.modules.inspections.schemas import InspectionCreate, InspectionResponse
+from hive.modules.users.models import User
 
 router = APIRouter(
     prefix="/organizations/{organization_id}/devices/{device_id}/inspections",
@@ -53,12 +54,13 @@ def list_inspections(
     actor: CurrentUser,
     db: Session = Depends(get_db),
     limit: int = 50,
-) -> list[ScannerInspection]:
+) -> list[InspectionResponse]:
     require_device(db, organization_id, device_id, actor)
     if not 1 <= limit <= 100:
         raise HTTPException(status_code=422, detail="Limit must be between 1 and 100")
     statement = (
-        select(ScannerInspection)
+        select(ScannerInspection, User.display_name)
+        .join(User, User.id == ScannerInspection.inspected_by_user_id)
         .where(
             ScannerInspection.organization_id == organization_id,
             ScannerInspection.device_id == device_id,
@@ -66,7 +68,10 @@ def list_inspections(
         .order_by(ScannerInspection.inspected_at.desc())
         .limit(limit)
     )
-    return list(db.scalars(statement).all())
+    return [
+        InspectionResponse.model_validate(record).model_copy(update={"inspector_name": name})
+        for record, name in db.execute(statement).all()
+    ]
 
 
 @router.post("", response_model=InspectionResponse, status_code=status.HTTP_201_CREATED)
@@ -76,7 +81,7 @@ def create_inspection(
     payload: InspectionCreate,
     actor: CurrentUser,
     db: Session = Depends(get_db),
-) -> ScannerInspection:
+) -> InspectionResponse:
     require_device(db, organization_id, device_id, actor, write=True)
     inspection = ScannerInspection(
         organization_id=organization_id,
@@ -87,4 +92,6 @@ def create_inspection(
     db.add(inspection)
     db.commit()
     db.refresh(inspection)
-    return inspection
+    return InspectionResponse.model_validate(inspection).model_copy(
+        update={"inspector_name": actor.display_name}
+    )
