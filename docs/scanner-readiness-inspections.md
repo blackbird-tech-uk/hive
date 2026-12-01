@@ -42,3 +42,6 @@ Unknown/missing app inventory must not be treated as a pass. Google Play access 
 - Inspection validity window (suggest 7 days for pre-show sign-off, configurable later).
 - Whether inspection is event-specific or reusable across events.
 - Roles allowed to sign off or invalidate a completed inspection.
+
+## Future roadmap — approved APK distribution
+Investigate managed distribution of approved Chrome/SmartScan or internal APK updates where licensing and Android management capabilities permit. Verify package signatures, version compatibility, administrator authorization, audit history, staged rollout and recovery. Do not bypass Google account authentication or Android installation consent. Validate on a test scanner before fleet rollout.
