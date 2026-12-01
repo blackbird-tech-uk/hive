@@ -52,11 +52,8 @@ def test_inspection_response_includes_server_attribution() -> None:
 
 
 def test_inspection_routes_registered() -> None:
-    paths = {
-        (route.path, method)
-        for route in app.routes
-        for method in getattr(route, "methods", set())
-    }
     path = "/api/v1/organizations/{organization_id}/devices/{device_id}/inspections"
-    assert (path, "GET") in paths
-    assert (path, "POST") in paths
+    operations = app.openapi()["paths"][path]
+    assert "get" in operations
+    assert "post" in operations
+    assert "201" in operations["post"]["responses"]
