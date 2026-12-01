@@ -83,6 +83,14 @@ class DeviceCommandService:
         command = payload.command.value
         command_payload = payload.payload or {}
 
+        if command in {"FORCE_STOP_APP", "UNINSTALL_APP"} and (
+            command_payload.get("package_name") == "com.blackbird.hiveagent"
+        ):
+            raise ValueError("Hive Agent is protected from destructive commands.")
+
+        if command in {"DISABLE_KEYBOARD", "RESTORE_KEYBOARD"} and command_payload:
+            raise ValueError("Keyboard commands do not accept a payload.")
+
         if command == "SET_CAMERA_DISABLED":
             if not device.supports_camera_policy:
                 raise ValueError(
