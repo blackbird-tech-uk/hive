@@ -22,6 +22,8 @@ data class HiveUiState(
     val isLoading: Boolean = true,
     val isEnrolling: Boolean = false,
     val isEnrolled: Boolean = false,
+    val hasSavedCredentials: Boolean = false,
+    val authenticationRejected: Boolean = false,
     val device: DeviceAgentResponse? = null,
     val error: String? = null,
 )
@@ -52,9 +54,7 @@ class HiveViewModel(
         )
 
         _uiState.value =
-            HiveUiState(
-                isLoading = true,
-            )
+            _uiState.value.copy(isLoading = true, error = null)
 
         try {
             val storedToken =
@@ -321,6 +321,7 @@ loadDeviceWithToken(
                 HiveUiState(
                     isLoading = false,
                     isEnrolled = true,
+                    hasSavedCredentials = true,
                     device = device,
                 )
 
@@ -370,6 +371,9 @@ loadDeviceWithToken(
                 HiveUiState(
                     isLoading = false,
                     isEnrolled = false,
+                    hasSavedCredentials = true,
+                    authenticationRejected = error is HttpException && error.code() == 401,
+                    device = _uiState.value.device,
                     error = readableError(error),
                 )
         }
