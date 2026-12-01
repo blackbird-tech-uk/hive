@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from hive.modules.assignments.models import Assignment
 from hive.modules.assignments.repository import AssignmentRepository
 from hive.modules.assignments.schemas import AssignmentCreate
-from hive.modules.devices.models import DeviceStatus
+from hive.modules.devices.models import Device, DeviceStatus
 from hive.modules.devices.repository import DeviceRepository
+from hive.modules.users.models import User
 from hive.modules.events.repository import EventRepository
 
 
@@ -18,14 +20,32 @@ class AssignmentService:
         self.device_repository = DeviceRepository(db)
         self.event_repository = EventRepository(db)
 
-    def list(self) -> list[Assignment]:
-        return self.assignment_repository.list()
+    def list(self, actor: User) -> list[Assignment]:
+        records = self.assignment_repository.list()
+        return [
+            record for record in records
+            if self._can_read(record.device_id, actor)
+        ]
 
-    def create(self, payload: AssignmentCreate) -> Assignment:
-        device = self.device_repository.get_by_id(payload.device_id)
+    def _can_read(self, device_id, actor: User) -> bool:
+        device = self.db.get(Device, device_id)
+        return device is not None and self.device_repository.user_has_permission(
+            organization_id=device.organization_id,
+            user_id=actor.id,
+            permission_code="devices.read",
+        )
 
-        if device is None:
-            raise ValueError("Device not found.")
+    def create(self, payload: AssignmentCreate, actor: User) -> Assignment:
+        device = self.db.scalar(
+            select(Device).where(Device.id == payload.device_id).with_for_update()
+        )
+
+        if device is None or not self.device_repository.user_has_permission(
+            organization_id=device.organization_id,
+            user_id=actor.id,
+            permission_code="devices.update",
+        ):
+            raise ValueError("Device not found or access denied.")
 
         event = self.event_repository.get_by_id(payload.event_id)
 
