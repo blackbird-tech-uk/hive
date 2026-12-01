@@ -64,3 +64,22 @@ def decode_access_token(token: str) -> dict[str, Any]:
         settings.jwt_secret_key,
         algorithms=[settings.jwt_algorithm],
     )
+
+def create_device_token(
+    subject: str,
+    organization_id: str,
+    token_version: int,
+) -> tuple[str, int]:
+    """Issue a persistent, version-revocable device credential."""
+    payload = {
+        "sub": subject,
+        "type": "device",
+        "organization_id": organization_id,
+        "token_version": token_version,
+        "iat": datetime.now(timezone.utc),
+    }
+    return jwt.encode(
+        payload,
+        settings.jwt_secret_key,
+        algorithm=settings.jwt_algorithm,
+    ), 0
