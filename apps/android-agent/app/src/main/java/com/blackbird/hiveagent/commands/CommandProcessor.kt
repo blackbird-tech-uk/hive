@@ -12,6 +12,8 @@ import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Looper
@@ -59,6 +61,8 @@ class CommandProcessor(
         deviceToken: String,
     ): CommandExecutionResult {
         return when (command.command.uppercase()) {
+            "DISABLE_KEYBOARD" -> executeKeyboardChange(true)
+            "RESTORE_KEYBOARD" -> executeKeyboardChange(false)
             "SYNC" -> success(
                 "Device synchronisation completed.",
             )
@@ -89,6 +93,49 @@ class CommandProcessor(
         }
     }
 
+
+    private fun executeKeyboardChange(disable: Boolean): CommandExecutionResult =
+        synchronized(keyboardLock) {
+            if (ContextCompat.checkSelfPermission(
+                    context, "android.permission.WRITE_SECURE_SETTINGS",
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return@synchronized failure("Keyboard management permission is not granted.")
+            }
+            try {
+                val resolver = context.contentResolver
+                val prefs = context.getSharedPreferences("keyboard_management", Context.MODE_PRIVATE)
+                val current = Settings.Secure.getString(resolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+                val noKeyboard = "io.github.visnkmr.nokeyboard/.IMEService"
+                val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                val enabled = manager.enabledInputMethodList.map { it.id }.toSet()
+                val target = if (disable) noKeyboard else prefs.getString("original_ime", null)
+                if (target == null || target !in enabled) {
+                    return@synchronized failure("Requested keyboard is not enabled or no original keyboard was saved.")
+                }
+                if (disable && current != noKeyboard) {
+                    if (current == null || current !in enabled ||
+                        !prefs.edit().putString("original_ime", current).commit()
+                    ) {
+                        return@synchronized failure("Unable to save a valid original keyboard.")
+                    }
+                }
+                if (disable && current == noKeyboard && prefs.getString("original_ime", null) !in enabled) {
+                    return@synchronized failure("No restorable original keyboard is saved.")
+                }
+                val written = Settings.Secure.putString(resolver, Settings.Secure.DEFAULT_INPUT_METHOD, target)
+                if (!written || Settings.Secure.getString(resolver, Settings.Secure.DEFAULT_INPUT_METHOD) != target) {
+                    return@synchronized failure("Android did not confirm the requested keyboard setting.")
+                }
+                success("Default keyboard setting verified: $target")
+            } catch (exception: Exception) {
+                failure(exception.message ?: "Keyboard change failed.")
+            }
+        }
+
+    private companion object {
+        val keyboardLock = Any()
+    }
 
     private fun hasManagedPolicyCapability(): Boolean {
         return devicePolicyManager.isDeviceOwnerApp(
