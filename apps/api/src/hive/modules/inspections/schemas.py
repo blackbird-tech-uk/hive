@@ -21,3 +21,5 @@ class InspectionResponse(InspectionCreate):
     device_id: UUID
     inspected_by_user_id: UUID
     inspected_at: datetime
+
+    inspector_name: str | None = None
