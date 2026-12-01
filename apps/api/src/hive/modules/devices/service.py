@@ -7,8 +7,7 @@ from collections.abc import Sequence
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from hive.core.config import settings
-from hive.core.security import create_access_token
+from hive.core.security import create_device_token
 from hive.modules.devices.models import Device
 from hive.modules.devices.repository import DeviceRepository
 from hive.modules.devices.schemas import (
@@ -349,18 +348,10 @@ class DeviceService:
             self.db.rollback()
             raise
 
-        device_token, expires_in = create_access_token(
+        device_token, expires_in = create_device_token(
             subject=str(device.id),
-            additional_claims={
-                "type": "device",
-                "organization_id": str(
-                    device.organization_id
-                ),
-                "token_version": (
-                    device.device_token_version
-                ),
-            },
-            expires_in_minutes=settings.device_token_expire_minutes,
+            organization_id=str(device.organization_id),
+            token_version=device.device_token_version,
         )
 
         return DeviceTokenResponse(
