@@ -88,7 +88,7 @@ function InspectionForm({ organizationId, deviceId }: { organizationId: string; 
       <ul>{history.map(record => <li key={record.id}>
         <strong>{checks.every(([key]) => record[key]) ? 'Passed' : 'Failed'}</strong>
         <p>{new Date(record.inspected_at).toLocaleString()}</p>
-        <p>Inspector ID: {record.inspected_by_user_id}</p>
+        <p>Inspected by: {record.inspector_name || 'Unknown staff member'}</p>
         {checks.filter(([key]) => !record[key]).map(([key, label]) => <p key={key}>Failed: {label}</p>)}
         {record.notes && <p>{record.notes}</p>}
       </li>)}</ul>}
