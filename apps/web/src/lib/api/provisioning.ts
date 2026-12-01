@@ -7,6 +7,7 @@ export const scannerAppProfile = [
   { label: 'LiveScan', packageName: 'com.livebuzz.liveScan' },
   { label: 'EntranceScan', packageName: 'com.livebuzz.entranceScan' },
   { label: 'NoKeyboard', packageName: 'io.github.visnkmr.nokeyboard' },
+  { label: 'Unitech StageGO 2', packageName: 'com.unitech.stagego2' },
 ] as const
 
 export function compareScannerApps(
