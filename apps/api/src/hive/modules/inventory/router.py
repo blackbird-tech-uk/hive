@@ -169,3 +169,27 @@ def approve_app_version(
     result = dict(row)
     db.commit()
     return result
+
+
+@router.get("/device-agent/provisioning")
+def get_device_provisioning(
+    db: DatabaseSession,
+    current_device: CurrentDevice,
+) -> list[dict]:
+    """Return the required profile for the authenticated device's organization."""
+    rows = db.execute(
+        text(
+            "SELECT package_name, minimum_version_code, version_name "
+            "FROM approved_app_versions WHERE organization_id = :org"
+        ),
+        {"org": current_device.organization_id},
+    ).mappings()
+    approved = {row["package_name"]: dict(row) for row in rows}
+    return [
+        approved.get(package, {
+            "package_name": package,
+            "minimum_version_code": None,
+            "version_name": None,
+        })
+        for package in sorted(APPROVED_PACKAGES)
+    ]
