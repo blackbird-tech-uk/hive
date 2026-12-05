@@ -33,6 +33,7 @@ function PlaceholderPage({
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
       <p>{description}</p>
+      <p>This section is not available yet.</p>
     </section>
   )
 }
@@ -98,7 +99,7 @@ function ProtectedApplication() {
         />
 
         <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/app-library" element={<AppLibraryPage key={activeOrganization?.id ?? 'none'} />} />
+        <Route path="/app-library" element={activeOrganization ? <AppLibraryPage key={activeOrganization.id} /> : <section className="placeholder-page"><h1>App Library</h1><p>Select an organisation to manage approved applications.</p></section>} />
 
         <Route
           path="/map"
