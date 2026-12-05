@@ -41,7 +41,7 @@ function PlaceholderPage({
 function LoadingScreen() {
   return (
     <main className="auth-loading">
-      <div className="auth-loading-logo"><img src="/hive-brand.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
+      <div className="auth-loading-logo" style={{ background: '#101923', padding: 2, boxSizing: 'border-box' }}><img src="/hive-brand.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
 
       <p>Loading Hive…</p>
     </main>
