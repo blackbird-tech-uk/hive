@@ -3842,3 +3842,14 @@ body {
 .device-dashboard-tabs { flex-wrap: wrap; }
 .device-dashboard-subtitle { flex-wrap: wrap; overflow-wrap: anywhere; }
 .device-dashboard-information dd { overflow-wrap: anywhere; }
+
+/* Preserve operational information rather than truncating it on narrow cards. */
+.dashboard-quick-action strong, .dashboard-quick-action small,
+.device-summary-content strong, .device-summary-content small,
+.device-dashboard-summary-card strong, .device-dashboard-summary-card small,
+.device-dashboard-status-list strong, .selected-device-summary strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
