@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FleetCompliancePanel } from '../components/devices/FleetCompliancePanel'
 import { approveApp, listApprovedApps } from '../lib/api/approvedApps'
 import type { ApprovedApp } from '../lib/api/approvedApps'
 import { getOrganizationId } from '../lib/api/session'
@@ -58,6 +59,7 @@ export function AppLibraryPage() {
     } finally { setSaving(false) }
   }
   return (
+    <>
     <section className="device-dashboard-panel">
       <p className="eyebrow">DEVICE MANAGEMENT</p>
       <h1>App Library</h1>
@@ -95,5 +97,7 @@ export function AppLibraryPage() {
       </div>
       <p>Approval sets a minimum version only. APK storage and installation are not enabled yet.</p>
     </section>
+    <FleetCompliancePanel organizationId={organizationId} devices={devices} minimums={minimums} libraryReady={libraryReady} />
+    </>
   )
 }
