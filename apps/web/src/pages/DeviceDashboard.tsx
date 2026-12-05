@@ -24,6 +24,7 @@ import {
 } from 'react-router-dom'
 
 import { ApplicationInventoryPanel } from '../components/devices/ApplicationInventoryPanel'
+import { ProvisioningPanel } from '../components/devices/ProvisioningPanel'
 import { StatusBadge } from '../components/devices/StatusBadge'
 import {
   createDeviceCommand,
@@ -58,7 +59,7 @@ function isDeviceOnline(
   }
 
   return (
-    Date.now() - lastSeenTime <=
+    Date.now() >= lastSeenTime && Date.now() - lastSeenTime <=
     DEVICE_ONLINE_THRESHOLD_MS
   )
 }
@@ -179,7 +180,7 @@ function getCommandActivityTime(
 
 export function DeviceDashboardPage() {
 const [activeTab, setActiveTab] =
-  useState<'overview' | 'activity' | 'applications' | 'location'>(
+  useState<'overview' | 'activity' | 'applications' | 'location' | 'provisioning'>(
     'overview',
   )
 
@@ -587,7 +588,7 @@ useEffect(() => {
 
   const online = isDeviceOnline(device)
   const heartbeatAgeMs = device.last_seen_at ? now - new Date(device.last_seen_at).getTime() : Number.POSITIVE_INFINITY
-  const connectionHealth = !Number.isFinite(heartbeatAgeMs) ? 'Never connected' : heartbeatAgeMs <= 60_000 ? 'Healthy' : heartbeatAgeMs <= DEVICE_ONLINE_THRESHOLD_MS ? 'Delayed' : 'Offline'
+  const connectionHealth = !Number.isFinite(heartbeatAgeMs) ? 'Never connected' : heartbeatAgeMs < 0 ? 'Invalid timestamp' : heartbeatAgeMs <= 60_000 ? 'Healthy' : heartbeatAgeMs <= DEVICE_ONLINE_THRESHOLD_MS ? 'Delayed' : 'Offline'
   const syncCommand = commands.find((command) => command.id === syncCommandId)
   const syncStatus = syncCommand?.status ?? null
 
@@ -632,7 +633,7 @@ useEffect(() => {
               </span>
 
               <span aria-hidden="true">
-                â€¢
+                ·
               </span>
 
               <span>
@@ -643,7 +644,7 @@ useEffect(() => {
               {device.hive_id ? (
                 <>
                   <span aria-hidden="true">
-                    â€¢
+                    ·
                   </span>
 
                   <code>
@@ -688,8 +689,7 @@ useEffect(() => {
           </div>
 
           <span>
-            Commands are securely queued for the
-            Android agent.
+            Commands are queued for the Android agent.
           </span>
         </div>
 
@@ -871,7 +871,7 @@ useEffect(() => {
 
               <small>
                 {device.supports_device_lock
-                  ? 'Immediately lock the screen'
+                  ? 'Request screen lock'
                   : 'Requires Device Admin'}
               </small>
             </span>
@@ -900,7 +900,7 @@ useEffect(() => {
         </div>
 
         <p className="device-dashboard-command-notice" role="status">
-          Connection: {connectionHealth} · Last heartbeat: {formatRelativeTime(device.last_seen_at)}
+          {!online && 'Device offline: commands may remain queued. '}Connection: {connectionHealth} · Last heartbeat: {formatRelativeTime(device.last_seen_at)}
           {syncCommandId ? ` · Sync request: ${syncStatus ?? 'Checking...'}` : ''}
           {syncStatus === 'completed' ? ' (agent confirmed)' : ''}
           {syncStatus === 'failed' ? ' (check activity for details)' : ''}
@@ -963,7 +963,7 @@ useEffect(() => {
                 }
                 type="button"
               >
-                Ã—
+                ×
               </button>
             </header>
 
@@ -1070,7 +1070,7 @@ useEffect(() => {
 
             <small>
               {device.is_charging === true
-                ? 'Currently charging'
+                ? 'Last reported charging'
                 : device.is_charging === false
                   ? 'Not charging'
                   : 'Charging state unknown'}
@@ -1200,7 +1200,7 @@ useEffect(() => {
                 <button
           className={
             activeTab === 'applications'
-              ? 'device-dashboard-tab active'
+              ? 'device-dashboard-tab device-dashboard-tab-active'
               : 'device-dashboard-tab'
           }
           onClick={() =>
@@ -1224,13 +1224,7 @@ useEffect(() => {
           Activity
         </button>
 
-        <button
-          className="device-dashboard-tab"
-          disabled
-          type="button"
-        >
-          Commands
-        </button>
+        <button className={activeTab === 'provisioning' ? 'device-dashboard-tab device-dashboard-tab-active' : 'device-dashboard-tab'} onClick={() => setActiveTab('provisioning')} type="button">Provisioning</button>
 
         <button
           className={activeTab === 'location' ? 'device-dashboard-tab device-dashboard-tab-active' : 'device-dashboard-tab'}
@@ -1398,7 +1392,7 @@ useEffect(() => {
 
               <p className="device-policy-management-note">
                 These controls use Android Device Admin on this device.
-                Changes are securely queued through Hive.
+                Changes are queued through Hive.
               </p>
             </div>
 
@@ -1638,7 +1632,7 @@ useEffect(() => {
             <div className="device-dashboard-panel-header">
               <div>
                 <p className="eyebrow">
-                  LIVE STATUS
+                  LAST REPORTED STATUS
                 </p>
 
                 <h2>Current state</h2>
@@ -1797,6 +1791,10 @@ useEffect(() => {
           </section>
                 </aside>
         </div>
+      )}
+
+      {activeTab === 'provisioning' && (
+        <ProvisioningPanel key={device.id} device={device} applications={applications} loading={applicationsLoading} error={applicationsError} onReload={() => void loadApplications(true)} />
       )}
 
       {activeTab === 'applications' && (
