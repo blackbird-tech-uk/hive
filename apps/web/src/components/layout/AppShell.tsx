@@ -135,9 +135,7 @@ export function AppShell({
     <div className="app-shell">
       <aside className="app-sidebar">
         <div className="app-sidebar-brand">
-          <div className="app-sidebar-logo">
-            H
-          </div>
+          <div className="app-sidebar-logo"><img src="/hive-mark.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
 
           <div>
             <strong>Hive</strong>
