@@ -320,6 +320,7 @@ const [locationError, setLocationError] =
   [deviceId],
 )
 
+const [watchUntil, setWatchUntil] = useState<number | null>(null)
 const loadLocation = useCallback(
   async (showLoader = false) => {
     if (!deviceId) {
@@ -355,6 +356,22 @@ const loadLocation = useCallback(
   },
   [deviceId],
 )
+
+  useEffect(() => {
+    if (activeTab !== 'location' || !watchUntil) return
+    let cancelled = false
+    let timer: number | undefined
+    async function poll() {
+      if (cancelled) return
+      if (Date.now() >= watchUntil!) { setWatchUntil(null); return }
+      await loadLocation()
+      if (!cancelled) timer = window.setTimeout(() => void poll(), 15000)
+    }
+    void poll()
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [activeTab, watchUntil, loadLocation])
+
+  useEffect(() => { setWatchUntil(null) }, [deviceId, activeTab])
 
         const sendCommand = useCallback(
   async (
@@ -1251,6 +1268,12 @@ useEffect(() => {
               <RefreshCw size={16} /> {locationLoading ? 'Refreshing…' : 'Refresh'}
             </button>
           </div>
+          <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBlock: 16}}>
+            <button className="secondary-button" type="button" onClick={() => setWatchUntil(watchUntil ? null : Date.now() + 300000)}>{watchUntil ? 'Stop watching' : 'Watch reported location'}</button>
+            <button className="secondary-button" type="button" disabled={!online || !!sendingCommand} onClick={() => void sendCommand('REQUEST_LOCATION')}>Request GPS fix</button>
+            <button className="secondary-button" type="button" disabled={!online || !!sendingCommand} onClick={() => void sendCommand('RING')}>Ring scanner</button>
+          </div>
+          <p role="status">{watchUntil ? 'Watching incoming reports every 15 seconds for up to five minutes. No automatic GPS commands are sent.' : 'Find scanner: watch incoming reports or request a GPS fix while online.'} {!online && 'Device offline — showing last known position.'}</p>
           {locationError && <p role="alert">{locationError}</p>}
           {!locationLoading && !location && !locationError && <p>No GPS location has been reported for this device yet.</p>}
           {location && (
