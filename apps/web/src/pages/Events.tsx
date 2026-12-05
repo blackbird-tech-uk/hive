@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { EventModal } from "../components/events/EventModal";
-import { type Event, getEvents } from "../lib/api";
+import { getAssignments } from "../lib/api/assignments";
+import { getEvents } from "../lib/api/events";
+import type { Event, Assignment } from "../lib/api/types";
 
 function formatDateRange(startDate: string, endDate: string) {
   const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -23,7 +24,9 @@ function formatStatus(status: string) {
 export function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [assignments, setAssignments] = useState<Assignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,15 +49,12 @@ export function EventsPage() {
     }
 
     void loadEvents();
+    let active = true;
+    getAssignments().then(rows => { if (active) setAssignments(rows); }).catch(() => { if (active) setAssignments(null); });
+    return () => { active = false; };
   }, []);
 
-  function handleEventCreated(createdEvent: Event) {
-    setEvents((currentEvents) =>
-      [...currentEvents, createdEvent].sort((first, second) =>
-        first.start_date.localeCompare(second.start_date),
-      ),
-    );
-  }
+  const visible = events.filter(event => (filter === "all" || event.status.toLowerCase() === filter) && `${event.name} ${event.venue}`.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <>
@@ -65,16 +65,17 @@ export function EventsPage() {
           <p>Plan shows and manage device allocations.</p>
         </div>
 
-        <button
-          className="primary-button"
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-        >
-          Create event
-        </button>
+        <button className="primary-button" disabled type="button">Create event (pending API validation)</button>
       </header>
 
       <section className="content-card">
+        <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
+          {["planned","active","completed"].map(status => <div key={status} style={{flex:1,minWidth:100,padding:16,border:"1px solid #334155",borderRadius:8}}><p>{formatStatus(status)}</p><h2>{isLoading || error ? "—" : events.filter(event=>event.status.toLowerCase()===status).length}</h2></div>)}
+        </div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"16px 0"}}>
+          <input aria-label="Search events" placeholder="Search show or venue" value={search} onChange={e=>setSearch(e.target.value)} />
+          <select aria-label="Event status" value={filter} onChange={e=>setFilter(e.target.value)}>{["all","draft","planned","active","completed","cancelled","archived"].map(status=><option key={status} value={status}>{formatStatus(status)}</option>)}</select>
+        </div>
         {isLoading && <p>Loading events...</p>}
 
         {!isLoading && error && (
@@ -93,12 +94,13 @@ export function EventsPage() {
 
         {!isLoading && !error && events.length > 0 && (
           <div className="event-list">
-            {events.map((event) => (
+            {visible.map((event) => (
               <article className="event-card" key={event.id}>
                 <div>
                   <p className="eyebrow">{event.venue}</p>
                   <h3>{event.name}</h3>
                   <p>{formatDateRange(event.start_date, event.end_date)}</p>
+                  <p>{assignments === null ? "Allocation count unavailable" : `${assignments.filter(row=>row.event_id===event.id && row.status==="assigned").length} scanners allocated`}</p>
                 </div>
 
                 <span
@@ -112,11 +114,7 @@ export function EventsPage() {
         )}
       </section>
 
-      <EventModal
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreated={handleEventCreated}
-      />
+      <p>Read-only development preview. Reservations are not enabled yet.</p>
     </>
   );
 }
