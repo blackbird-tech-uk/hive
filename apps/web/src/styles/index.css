@@ -3833,3 +3833,12 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Device dashboard: keep action descriptions readable at every width. */
+.device-dashboard-action-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.device-dashboard-action small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; }
+.device-dashboard-action strong { overflow-wrap: anywhere; }
+.device-dashboard-actions-heading { flex-wrap: wrap; }
+.device-dashboard-tabs { flex-wrap: wrap; }
+.device-dashboard-subtitle { flex-wrap: wrap; overflow-wrap: anywhere; }
+.device-dashboard-information dd { overflow-wrap: anywhere; }
