@@ -1,4 +1,4 @@
-﻿import { MapContainer, Marker, TileLayer } from 'react-leaflet'
+﻿import { MapContainer, CircleMarker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
   ArrowLeft,
@@ -1259,7 +1259,7 @@ useEffect(() => {
               <div style={{height: 340, width: '100%', marginTop: 16, marginBottom: 16}}>
                 <MapContainer key={`${location.latitude},${location.longitude}`} center={[location.latitude, location.longitude]} zoom={16} scrollWheelZoom={false} style={{height: '100%', width: '100%'}}>
                   <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[location.latitude, location.longitude]} />
+                  <CircleMarker center={[location.latitude, location.longitude]} radius={9} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#eab308", fillOpacity: 1 }} />
                 </MapContainer>
               </div>
               <p>Coordinates: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)} · <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">Open in Google Maps</a></p>
