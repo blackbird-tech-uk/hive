@@ -13,14 +13,15 @@ export const scannerAppProfile = [
 export function compareScannerApps(
   inventory: InstalledApplication[],
   approvedVersions: Readonly<Record<string, number>> = {},
+  inventoryVerified = inventory.length > 0,
 ) {
   return scannerAppProfile.map((required) => {
     const app = inventory.find((entry) => entry.package_name === required.packageName)
     const minimum = approvedVersions[required.packageName]
-    const status = inventory.length === 0 ? 'Not verified'
+    const status = !inventoryVerified || inventory.length === 0 ? 'Not verified'
       : !app ? 'Missing'
       : !app.is_enabled ? 'Disabled'
-      : minimum === undefined || app.version_code === null ? 'Version not verified'
+      : minimum === undefined || !Number.isSafeInteger(minimum) || minimum <= 0 || app.version_code === null || !Number.isSafeInteger(app.version_code) || app.version_code <= 0 ? 'Version not verified'
       : app.version_code < minimum ? 'Update required'
       : 'Compliant'
     return { ...required, app, minimum, status }
