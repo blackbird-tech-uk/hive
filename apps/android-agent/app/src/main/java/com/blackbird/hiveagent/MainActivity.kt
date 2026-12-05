@@ -635,6 +635,8 @@ private fun EnrolledDeviceScreen(
             }
         }
 
+        ProvisioningCard(device.id)
+
         DeviceMaintenanceCard()
 
         Button(
@@ -704,6 +706,62 @@ private fun DeviceMaintenanceCard() {
                 },
             ) { Text("System and security updates") }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+
+@Composable
+private fun ProvisioningCard(deviceId: String) {
+    val context = LocalContext.current
+    var checks by androidx.compose.runtime.remember(deviceId) {
+        mutableStateOf<List<Pair<String, String>>>(emptyList())
+    }
+    var message by androidx.compose.runtime.remember(deviceId) { mutableStateOf("Checking applications…") }
+    var refresh by androidx.compose.runtime.remember(deviceId) { mutableStateOf(0) }
+    LaunchedEffect(deviceId, refresh) {
+        checks = emptyList()
+        message = "Checking applications…"
+        try {
+            val storage = com.blackbird.hiveagent.data.local.TokenStorage(context)
+            val token = storage.getDeviceToken() ?: error("Device credentials unavailable")
+            val requirements = com.blackbird.hiveagent.data.network.ApiClient
+                .create(storage.getServerUrl()).getProvisioning("Bearer $token")
+            val pm = context.packageManager
+            checks = requirements.map { requirement ->
+                val state = try {
+                    @Suppress("DEPRECATION")
+                    val info = pm.getPackageInfo(requirement.package_name, 0)
+                    @Suppress("DEPRECATION")
+                    val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                    val minimum = requirement.minimum_version_code
+                    when {
+                        info.applicationInfo?.enabled != true -> "Disabled or unverified"
+                        minimum == null || minimum <= 0 || code <= 0 -> "Version not verified"
+                        code < minimum -> "Update required"
+                        else -> "Compliant"
+                    }
+                } catch (_: PackageManager.NameNotFoundException) {
+                    "Missing or not visible"
+                } catch (_: SecurityException) {
+                    "Not verified"
+                }
+                requirement.package_name to state
+            }
+            message = if (checks.isEmpty()) "Profile unavailable" else
+                "${checks.count { it.second == "Compliant" }} / ${checks.size} applications compliant"
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            message = "Provisioning checks unavailable. Retry when connected."
+        }
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Application setup", style = MaterialTheme.typography.titleMedium)
+            Text(message)
+            checks.forEach { (name, state) -> Text("$name: $state") }
+            OutlinedButton(onClick = { refresh += 1 }) { Text("Check applications again") }
         }
     }
 }
