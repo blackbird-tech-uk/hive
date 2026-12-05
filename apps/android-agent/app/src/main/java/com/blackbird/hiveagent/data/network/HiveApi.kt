@@ -44,7 +44,18 @@ data class HeartbeatResponse(
     val last_seen_at: String
 )
 
+data class ProvisioningRequirement(
+    val package_name: String,
+    val minimum_version_code: Long?,
+    val version_name: String?,
+)
+
 interface HiveApi {
+    @GET("device-agent/provisioning")
+    suspend fun getProvisioning(
+        @Header("Authorization") authorization: String
+    ): List<ProvisioningRequirement>
+
 
     @POST("enrollment/redeem")
     suspend fun redeemEnrollment(
