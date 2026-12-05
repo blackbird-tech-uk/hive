@@ -53,6 +53,7 @@ function ProtectedApplication() {
   const {
     isAuthenticated,
     isLoading,
+    activeOrganization,
   } = useAuth()
 
   if (isLoading) {
@@ -97,7 +98,7 @@ function ProtectedApplication() {
         />
 
         <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/app-library" element={<AppLibraryPage />} />
+        <Route path="/app-library" element={<AppLibraryPage key={activeOrganization?.id ?? 'none'} />} />
 
         <Route
           path="/map"
