@@ -10,6 +10,7 @@ import {
 } from './AuthContext'
 import { AppShell } from '../components/layout/AppShell'
 import { AppLibraryPage } from '../pages/AppLibrary'
+import { EventsPage } from '../pages/Events'
 import { DashboardPage } from '../pages/Dashboard'
 import { DeviceDashboardPage } from '../pages/DeviceDashboard'
 import { DevicesPage } from '../pages/Devices'
@@ -112,11 +113,7 @@ function ProtectedApplication() {
         <Route
           path="/events"
           element={
-            <PlaceholderPage
-              eyebrow="EVENT OPERATIONS"
-              title="Events"
-              description="Create events and manage scanner allocations."
-            />
+            activeOrganization ? <EventsPage key={activeOrganization.id} /> : <section className="placeholder-page"><h1>Events</h1><p>Select an organisation first.</p></section>
           }
         />
 
