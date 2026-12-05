@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from hive.db.session import get_db
+from hive.modules.auth.dependencies import CurrentUser
 from hive.modules.assignments.schemas import (
     AssignmentCreate,
     AssignmentResponse,
@@ -18,10 +19,11 @@ router = APIRouter(
 
 @router.get("", response_model=list[AssignmentResponse])
 def list_assignments(
+    actor: CurrentUser,
     db: Session = Depends(get_db),
 ) -> list[AssignmentResponse]:
     service = AssignmentService(db)
-    return service.list()
+    return service.list(actor)
 
 
 @router.post(
@@ -31,12 +33,13 @@ def list_assignments(
 )
 def create_assignment(
     payload: AssignmentCreate,
+    actor: CurrentUser,
     db: Session = Depends(get_db),
 ) -> AssignmentResponse:
     service = AssignmentService(db)
 
     try:
-        return service.create(payload)
+        return service.create(payload, actor)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
