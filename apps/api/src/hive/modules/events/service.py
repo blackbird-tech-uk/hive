@@ -24,8 +24,9 @@ class EventService:
         self.db = db
         self.repository = EventRepository(db)
 
-    def create_event(self, payload: EventCreate) -> Event:
+    def create_event(self, payload: EventCreate, organization_id: uuid.UUID) -> Event:
         event = Event(
+            organization_id=organization_id,
             name=payload.name.strip(),
             venue=payload.venue.strip(),
             start_date=payload.start_date,
@@ -41,10 +42,10 @@ class EventService:
 
         return event
 
-    def get_event(self, event_id: uuid.UUID) -> Event:
+    def get_event(self, event_id: uuid.UUID, organization_id: uuid.UUID) -> Event:
         event = self.repository.get_by_id(event_id)
 
-        if event is None:
+        if event is None or event.organization_id != organization_id:
             raise EventNotFoundError(event_id)
 
         return event
@@ -56,10 +57,14 @@ class EventService:
         self,
         event_id: uuid.UUID,
         payload: EventUpdate,
+        organization_id: uuid.UUID,
     ) -> Event:
-        event = self.get_event(event_id)
+        event = self.get_event(event_id, organization_id)
 
         updates = payload.model_dump(exclude_unset=True)
+
+        if any(updates.get(key, True) is None for key in ("name", "venue", "start_date", "end_date", "status")):
+            raise ValueError("Required event fields cannot be null.")
 
         new_start_date = updates.get("start_date", event.start_date)
         new_end_date = updates.get("end_date", event.end_date)
