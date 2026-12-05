@@ -9,6 +9,7 @@ import {
   useAuth,
 } from './AuthContext'
 import { AppShell } from '../components/layout/AppShell'
+import { AppLibraryPage } from '../pages/AppLibrary'
 import { DashboardPage } from '../pages/Dashboard'
 import { DeviceDashboardPage } from '../pages/DeviceDashboard'
 import { DevicesPage } from '../pages/Devices'
@@ -96,6 +97,7 @@ function ProtectedApplication() {
         />
 
         <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/app-library" element={<AppLibraryPage />} />
 
         <Route
           path="/map"
