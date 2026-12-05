@@ -41,9 +41,7 @@ function PlaceholderPage({
 function LoadingScreen() {
   return (
     <main className="auth-loading">
-      <div className="auth-loading-logo">
-        H
-      </div>
+      <div className="auth-loading-logo"><img src="/hive-mark.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
 
       <p>Loading Hive…</p>
     </main>
