@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -20,27 +22,32 @@ class AssignmentService:
         self.device_repository = DeviceRepository(db)
         self.event_repository = EventRepository(db)
 
-    def list(self, actor: User) -> list[Assignment]:
+    def list(self, actor: User, organization_id: uuid.UUID) -> list[Assignment]:
         records = self.assignment_repository.list()
         return [
             record for record in records
-            if self._can_read(record.device_id, actor)
+            if self._can_read(record, actor, organization_id)
         ]
 
-    def _can_read(self, device_id, actor: User) -> bool:
-        device = self.db.get(Device, device_id)
-        return device is not None and self.device_repository.user_has_permission(
+    def _can_read(self, record: Assignment, actor: User, organization_id: uuid.UUID) -> bool:
+        device = self.db.get(Device, record.device_id)
+        event = self.event_repository.get_by_id(record.event_id)
+        return (
+            device is not None and device.organization_id == organization_id
+            and event is not None and event.organization_id == organization_id
+            and self.device_repository.user_has_permission(
             organization_id=device.organization_id,
             user_id=actor.id,
             permission_code="devices.read",
+            )
         )
 
-    def create(self, payload: AssignmentCreate, actor: User) -> Assignment:
+    def create(self, payload: AssignmentCreate, actor: User, organization_id: uuid.UUID) -> Assignment:
         device = self.db.scalar(
             select(Device).where(Device.id == payload.device_id).with_for_update()
         )
 
-        if device is None or not self.device_repository.user_has_permission(
+        if device is None or device.organization_id != organization_id or not self.device_repository.user_has_permission(
             organization_id=device.organization_id,
             user_id=actor.id,
             permission_code="devices.update",
