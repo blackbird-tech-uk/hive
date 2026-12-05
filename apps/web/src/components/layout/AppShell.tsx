@@ -135,10 +135,10 @@ export function AppShell({
     <div className="app-shell">
       <aside className="app-sidebar">
         <div className="app-sidebar-brand">
-          <div className="app-sidebar-logo" style={{ background: '#101923', padding: 2, boxSizing: 'border-box' }}><img src="/hive-brand.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
+          <div className="app-sidebar-logo" style={{ background: 'transparent', padding: 0, boxSizing: 'border-box', width: 48, height: 48, flexShrink: 0 }}><img src="/hive-brand.svg" alt="HIVE" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
 
           <div>
-            <strong>Hive</strong>
+            <strong style={{ fontWeight: 800, letterSpacing: '0.06em' }}>HIVE</strong>
             <span>Device Operations</span>
           </div>
         </div>
