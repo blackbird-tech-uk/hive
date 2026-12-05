@@ -32,6 +32,7 @@ import {
   type DeviceLocation,
   type UpdateDevicePayload,
 } from '../../lib/api'
+import { isDeviceOnline } from '../../lib/fleet'
 import { StatusBadge } from './StatusBadge'
 
 interface DeviceDetailsProps {
@@ -87,6 +88,7 @@ function formatRelativeTime(
     (Date.now() - timestamp.getTime()) / 1000,
   )
 
+  if (differenceSeconds < 0) return 'Invalid timestamp'
   if (differenceSeconds < 10) {
     return 'Just now'
   }
@@ -150,6 +152,7 @@ export function DeviceDetails({
   onClose,
   onUpdated,
 }: DeviceDetailsProps) {
+  const online = isDeviceOnline(device, Date.now())
   const [isEditing, setIsEditing] =
     useState(false)
 
@@ -311,6 +314,7 @@ export function DeviceDetails({
     command: string,
     payload: Record<string, unknown> = {},
   ) {
+    if (!isDeviceOnline(device, Date.now()) && !window.confirm('Device is offline. Queue this command for later delivery?')) return false
     setSendingCommand(command)
     setError(null)
     setSuccessMessage(null)
@@ -408,10 +412,10 @@ export function DeviceDetails({
             DEVICE PROFILE
           </p>
 
-          <h3>{device.hive_id}</h3>
+          <h3>{device.asset_id || device.hive_id}</h3>
 
           <p>
-            {device.model ?? 'Unknown model'}
+            {device.model ?? 'Unknown model'} · {device.hive_id}
           </p>
         </div>
 
@@ -472,7 +476,7 @@ export function DeviceDetails({
         {device.is_charging === null
           ? 'Charging state unknown'
           : device.is_charging
-            ? 'Currently charging'
+            ? 'Last reported charging'
             : 'Not charging'}
       </small>
     </div>
@@ -669,6 +673,7 @@ export function DeviceDetails({
           </div>
         </div>
 
+        {!online && <p role="status">Device offline. Commands may remain queued until it reconnects.</p>}
         <div className="device-action-grid">
           <button
             className="secondary-button"
@@ -844,7 +849,7 @@ export function DeviceDetails({
               DEVICE LOCATION
             </p>
 
-            <h4>Latest location</h4>
+            <h4>Last known location</h4>
           </div>
 
           <button
