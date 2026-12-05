@@ -3853,3 +3853,11 @@ body {
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+
+/* Device list and detail drawer readability. */
+.device-identity > div:last-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.device-details-panel .device-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.device-details-panel .device-action-grid button { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: normal; padding: 12px 8px; }
+.device-details-panel .device-action-grid svg { flex-shrink: 0; }
+.device-details-panel .device-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.device-details-panel .device-actions-section, .device-details-panel .device-command-section { margin-top: 24px; }
