@@ -146,15 +146,17 @@ export function ApplicationInventoryPanel({
         </button>
       </div>
 
-      <div className="device-applications-summary" aria-label="Required app health">
+      <div className="scanner-readiness-summary" aria-label="Required app health">
         <h3>Scanner provisioning</h3>
         <p><strong>{installedEnabled} / {requiredApps.length}</strong> required apps reported installed and enabled · {needsAttention} need attention</p>
         {(loading || error || applications.length === 0) && <p>Inventory unavailable or refreshing. Readiness cannot be verified.</p>}
         <p>Based on the latest reported app inventory. This does not verify Google Play sign-in or confirm the apps can scan a badge.</p>
-        {requiredApps.map(({ label, app, status }) => (
-          <p key={label}><strong>{label}:</strong> {status}{app?.version_name ? ` (v${app.version_name})` : ''}</p>
-        ))}
-        <p>Approved version baselines are not configured yet. Installed apps are not automatically considered up to date.</p>
+        <div className="scanner-readiness-grid">
+          {requiredApps.map(({ label, app, status }) => (
+            <div className="scanner-readiness-item" key={label}><strong>{label}</strong><span>{status}</span><small>{app?.version_name ?? 'Version unavailable'}</small></div>
+          ))}
+        </div>
+        <p>See Provisioning for approved version checks. Installed apps are not automatically considered up to date.</p>
       </div>
 
       <div className="device-applications-toolbar">
