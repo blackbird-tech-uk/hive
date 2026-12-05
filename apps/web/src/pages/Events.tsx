@@ -65,7 +65,7 @@ export function EventsPage() {
           <p>Plan shows and manage device allocations.</p>
         </div>
 
-        <button className="primary-button" disabled type="button">Create event (pending API validation)</button>
+        <button className="primary-button" disabled type="button">Create event</button>
       </header>
 
       <section className="content-card">
@@ -73,15 +73,15 @@ export function EventsPage() {
           {["planned","active","completed"].map(status => <div key={status} style={{flex:1,minWidth:100,padding:16,border:"1px solid #334155",borderRadius:8}}><p>{formatStatus(status)}</p><h2>{isLoading || error ? "—" : events.filter(event=>event.status.toLowerCase()===status).length}</h2></div>)}
         </div>
         <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"16px 0"}}>
-          <input aria-label="Search events" placeholder="Search show or venue" value={search} onChange={e=>setSearch(e.target.value)} />
-          <select aria-label="Event status" value={filter} onChange={e=>setFilter(e.target.value)}>{["all","draft","planned","active","completed","cancelled","archived"].map(status=><option key={status} value={status}>{formatStatus(status)}</option>)}</select>
+          <input style={{background:"#101923",color:"#e5e7eb",border:"1px solid #334155",borderRadius:8,padding:"10px 12px",fontSize:14,colorScheme:"dark"}} aria-label="Search events" placeholder="Search show or venue" value={search} onChange={e=>setSearch(e.target.value)} />
+          <select style={{background:"#101923",color:"#e5e7eb",border:"1px solid #334155",borderRadius:8,padding:"10px 12px",fontSize:14,colorScheme:"dark"}} aria-label="Event status" value={filter} onChange={e=>setFilter(e.target.value)}>{["all","draft","planned","active","completed","cancelled","archived"].map(status=><option key={status} value={status}>{formatStatus(status)}</option>)}</select>
         </div>
         {isLoading && <p>Loading events...</p>}
 
         {!isLoading && error && (
           <div>
             <h3>Events could not be loaded</h3>
-            <p>{error}</p>
+            <p>{error === "Not Found" ? "The connected API does not expose the new Events endpoint yet. Development backend validation is required." : error}</p>
           </div>
         )}
 
