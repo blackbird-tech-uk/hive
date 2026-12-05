@@ -53,6 +53,11 @@ const navigationItems = [
     icon: ClipboardList,
   },
   {
+    label: 'App Library',
+    to: '/app-library',
+    icon: Boxes,
+  },
+  {
     label: 'Reports',
     to: '/reports',
     icon: Boxes,
