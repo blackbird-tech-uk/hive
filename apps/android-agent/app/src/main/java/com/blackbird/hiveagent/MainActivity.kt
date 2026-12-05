@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -260,9 +261,22 @@ private fun EnrolmentScreen(
             mutableStateOf("")
         }
 
+    val context = LocalContext.current
+    val detectedName = rememberSaveable {
+        mutableStateOf(
+            runCatching {
+                Settings.Global.getString(context.contentResolver, "device_name")
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() && !it.equals(Build.MODEL, ignoreCase = true) }
+                    ?.takeIf { it.matches(Regex("(?i)LB[0-9]+")) }
+                    ?.uppercase()
+            }.getOrNull().orEmpty(),
+        )
+    }.value
+
     var assetId by
         rememberSaveable {
-            mutableStateOf("")
+            mutableStateOf(detectedName)
         }
 
     var showQrScanner by
@@ -404,6 +418,19 @@ private fun EnrolmentScreen(
                         KeyboardCapitalization
                             .Characters,
                 ),
+        )
+
+        Text(
+            if (detectedName.isNotBlank())
+                "Detected device name: $detectedName. Confirm it matches the asset label."
+            else
+                "No LiveBuzz asset name detected. Enter the asset ID from the scanner label.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        Text(
+            "After enrolment, HIVE will collect application inventory for provisioning review.",
+            style = MaterialTheme.typography.bodySmall,
         )
 
         if (!error.isNullOrBlank()) {
