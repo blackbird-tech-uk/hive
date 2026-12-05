@@ -3861,3 +3861,12 @@ body {
 .device-details-panel .device-action-grid svg { flex-shrink: 0; }
 .device-details-panel .device-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .device-details-panel .device-actions-section, .device-details-panel .device-command-section { margin-top: 24px; }
+
+.scanner-readiness-summary { display: grid; gap: 12px; min-width: 0; margin: 12px 0 20px; }
+.scanner-readiness-summary p, .scanner-readiness-summary h3 { margin: 0; }
+.scanner-readiness-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.scanner-readiness-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border: 1px solid #2d2d32; border-radius: 10px; overflow-wrap: anywhere; }
+.scanner-readiness-item span, .scanner-readiness-item small { color: #b4b4bd; }
+.device-dashboard-panel { min-width: 0; }
+.device-applications-table-wrapper { max-width: 100%; min-width: 0; }
+@media (max-width: 760px) { .device-applications-toolbar { grid-template-columns: minmax(0, 1fr); } }
