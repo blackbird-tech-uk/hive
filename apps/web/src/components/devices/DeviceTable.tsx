@@ -113,7 +113,7 @@ export function DeviceTable({
                     />
                   </td>
                 )}
-                <td><div className="device-identity"><div className="device-icon"><Radio size={17} aria-hidden="true" /></div><div><strong>{device.hive_id}</strong><span>{device.asset_id || device.serial_number || 'No asset recorded'}</span><small>{device.model ?? 'Unknown model'}</small></div></div></td>
+                <td><div className="device-identity"><div className="device-icon"><Radio size={17} aria-hidden="true" /></div><div><strong>{device.asset_id || device.hive_id}</strong><span>{device.hive_id}</span><small>{device.model ?? 'Unknown model'}</small></div></div></td>
                 <td><span className={`connection-status ${online ? 'connection-status-online' : 'connection-status-offline'}`}>{online ? <Radio size={15} aria-hidden="true" /> : <CircleOff size={15} aria-hidden="true" />}{online ? 'Online' : 'Offline'}</span></td>
                 <td><div className="device-battery"><BatteryIcon level={device.battery_level} isCharging={device.is_charging} /><span>{device.battery_level !== null ? `${device.battery_level}%` : 'Unknown'}</span>{device.is_charging && <small>Charging</small>}</div></td>
                 <td><div className="device-network"><Wifi size={16} aria-hidden="true" /><span>{device.wifi_ssid ?? 'Unknown network'}</span></div></td>
