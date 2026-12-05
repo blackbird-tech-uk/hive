@@ -51,7 +51,9 @@ export function ApplicationInventoryPanel({
   const [filter, setFilter] =
     useState<ApplicationFilter>('user')
 
-  const requiredApps = compareScannerApps(applications)
+  const requiredApps = compareScannerApps(applications, {}, !loading && !error)
+  const installedEnabled = requiredApps.filter(({ status }) => status === 'Compliant' || status === 'Version not verified').length
+  const needsAttention = requiredApps.filter(({ status }) => status === 'Missing' || status === 'Disabled' || status === 'Update required').length
 
   const filteredApplications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -145,7 +147,9 @@ export function ApplicationInventoryPanel({
       </div>
 
       <div className="device-applications-summary" aria-label="Required app health">
-        <h3>Required apps for show readiness</h3>
+        <h3>Scanner provisioning</h3>
+        <p><strong>{installedEnabled} / {requiredApps.length}</strong> required apps reported installed and enabled · {needsAttention} need attention</p>
+        {(loading || error || applications.length === 0) && <p>Inventory unavailable or refreshing. Readiness cannot be verified.</p>}
         <p>Based on the latest reported app inventory. This does not verify Google Play sign-in or confirm the apps can scan a badge.</p>
         {requiredApps.map(({ label, app, status }) => (
           <p key={label}><strong>{label}:</strong> {status}{app?.version_name ? ` (v${app.version_name})` : ''}</p>
