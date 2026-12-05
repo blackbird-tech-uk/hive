@@ -60,21 +60,24 @@ export function FleetCompliancePanel({ organizationId, devices, minimums, librar
     <section className="device-dashboard-panel">
       <h2>Fleet application compliance</h2>
       <p>Checks reported inventory against approved minimum versions. Reports older than 24 hours are unverified. This does not confirm physical scanning readiness.</p>
-      <button className="secondary-button" type="button" disabled={loading || !libraryReady} onClick={() => setRefresh((n) => n + 1)}>{loading ? 'Checking fleet…' : 'Check fleet'}</button>
-      <p>{results.length} / {devices.length} inventories reviewed</p>
-      {statuses.map((status) => <p key={status}><strong>{rows.filter((row) => row.status === status).length}</strong> {status}</p>)}
+      <div style={{display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginBlock: 16}}><button className="secondary-button" type="button" disabled={loading || !libraryReady} onClick={() => setRefresh((n) => n + 1)}>{loading ? 'Checking fleet…' : 'Check fleet'}</button>
+      <span>{results.length} / {devices.length} inventory requests finished</span></div>
+      {!libraryReady && <p role="status">Approved versions unavailable. Fleet compliance cannot be confirmed.</p>}
+      <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBlock: 16}}>
+      {statuses.map((status) => <div key={status} style={{border: "1px solid #ffffff22", borderRadius: 10, padding: 16}}><div>{status}</div><strong style={{fontSize: 28}}>{rows.filter((row) => row.status === status).length}</strong></div>)}
+      </div>
       <h3>Application breakdown</h3>
-      {scannerAppProfile.map((app) => <p key={app.packageName}>{app.label}: {rows.filter((row) => row.checks.some((check) => check.packageName === app.packageName && check.status === 'Update required')).length} updates required</p>)}
-      <label>Filter scanners <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+      <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10, marginBlock: 16}}>{scannerAppProfile.map((app) => { const unknown = rows.filter((row) => row.checks.some((check) => check.packageName === app.packageName && (check.status === "Not verified" || check.status === "Version not verified"))).length; return <div key={app.packageName} style={{border: "1px solid #ffffff22", borderRadius: 8, padding: 12}}><strong>{app.label}</strong><div>{rows.filter((row) => row.checks.some((check) => check.packageName === app.packageName && check.status === "Update required")).length} confirmed updates required</div><div>{unknown} not verified</div></div> })}</div>
+      <label>Filter scanners <select style={{background: "#17212d", color: "#fff", border: "1px solid #ffffff33", borderRadius: 8, padding: 10, margin: 8}} value={filter} onChange={(event) => setFilter(event.target.value)}>
         {['All', ...statuses].map((status) => <option key={status}>{status}</option>)}
       </select></label>
       <div className="device-applications-table-wrapper">
         <table className="device-applications-table">
           <thead><tr><th>Scanner</th><th>Status</th><th>Application issues</th></tr></thead>
           <tbody>{rows.filter((row) => filter === 'All' || row.status === filter).map(({ device, status, checks }) => <tr key={device.id}>
-            <td><Link to={`/devices/${device.id}`}>{device.asset_id}</Link></td>
+            <td><Link style={{color: "#eab308"}} to={`/devices/${device.id}`}>{device.asset_id}</Link></td>
             <td>{status}</td>
-            <td>{checks.filter((check) => check.status !== 'Compliant').map((check) => `${check.label}: ${check.status}`).join('; ') || 'None reported'}</td>
+            <td>{checks.filter((check) => check.status !== 'Compliant').map((check) => <div key={check.packageName}>{check.label}: {check.status}</div>)}{checks.every((check) => check.status === "Compliant") && "None reported"}</td>
           </tr>)}</tbody>
         </table>
       </div>
