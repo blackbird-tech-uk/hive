@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getAssignments } from "../lib/api/assignments";
-import { getEvents } from "../lib/api/events";
+import { createEvent, getEvents } from "../lib/api/events";
 import type { Event, Assignment } from "../lib/api/types";
 
 function formatDateRange(startDate: string, endDate: string) {
@@ -28,6 +28,31 @@ export function EventsPage() {
   const [filter, setFilter] = useState("all");
   const [assignments, setAssignments] = useState<Assignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [draft, setDraft] = useState({name:"", venue:"", start_date:"", end_date:"", notes:""});
+
+  async function saveEvent() {
+    if (saving) return;
+    setFormError(null);
+    if (!draft.name.trim() || !draft.venue.trim() || !draft.start_date || !draft.end_date || draft.end_date < draft.start_date) {
+      setFormError("Enter a name, venue and valid show dates.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const event = await createEvent({...draft, name:draft.name.trim(), venue:draft.venue.trim(), status:"planned"});
+      setEvents(previous => [...previous, event]);
+      setCreating(false);
+      setDraft({name:"", venue:"", start_date:"", end_date:"", notes:""});
+      setFilter("all");
+      setSearch("");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Unable to create event.");
+    } finally { setSaving(false); }
+  }
 
   useEffect(() => {
     async function loadEvents() {
@@ -65,9 +90,20 @@ export function EventsPage() {
           <p>Plan shows and manage device allocations.</p>
         </div>
 
-        <button className="primary-button" disabled type="button">Create event</button>
+        <button className="primary-button" disabled={isLoading || !!error || creating} onClick={()=>{setFormError(null);setCreating(true);}} type="button">Create event</button>
       </header>
 
+      {creating && <section className="content-card">
+        <h3>Create event</h3>
+        <form onSubmit={e=>{e.preventDefault();void saveEvent();}} style={{display:"grid",gap:12,maxWidth:600}}>
+          {(["name","venue","start_date","end_date","notes"] as const).map(key=><label key={key} style={{display:"grid",gap:6}}>
+            {{name:"Event name",venue:"Venue",start_date:"Show start date",end_date:"Show end date",notes:"Notes (optional)"}[key]}
+            <input style={{background:"#101923",color:"#e5e7eb",border:"1px solid #334155",borderRadius:8,padding:10,colorScheme:"dark"}} type={key.endsWith("_date")?"date":"text"} required={key!=="notes"} maxLength={key==="name"||key==="venue"?150:undefined} disabled={saving} value={draft[key]} onChange={e=>setDraft(previous=>({...previous,[key]:e.target.value}))}/>
+          </label>)}
+          {formError && <p role="alert">{formError}</p>}
+          <div style={{display:"flex",gap:12}}><button className="primary-button" disabled={saving} type="submit">{saving?"Saving…":"Save event"}</button><button type="button" disabled={saving} onClick={()=>setCreating(false)}>Cancel</button></div>
+        </form>
+      </section>}
       <section className="content-card">
         <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
           {["planned","active","completed"].map(status => <div key={status} style={{flex:1,minWidth:100,padding:16,border:"1px solid #334155",borderRadius:8}}><p>{formatStatus(status)}</p><h2>{isLoading || error ? "—" : events.filter(event=>event.status.toLowerCase()===status).length}</h2></div>)}
@@ -114,7 +150,7 @@ export function EventsPage() {
         )}
       </section>
 
-      <p>Read-only development preview. Reservations are not enabled yet.</p>
+      <p>Development preview. Build and breakdown dates and reservations are not enabled yet.</p>
     </>
   );
 }
