@@ -177,6 +177,24 @@ class DeviceService:
             raise DeviceNotFoundError(device_id)
 
         updates = payload.model_dump(exclude_unset=True)
+        # Synthetic pilot stock state and identifiers are owned by the warehouse flow.
+        from hive.modules.reservations.service import DEV_SCOPE
+        import os
+
+        if (
+            all(os.environ.get(k) == v for k, v in DEV_SCOPE.items())
+            and device.serial_number == f"SYNTHETIC-{device.asset_id}"
+            and device.asset_id.startswith("TEST-")
+            and {"status", "condition", "asset_id", "serial_number", "hive_id"}.intersection(
+                updates
+            )
+        ):
+            from fastapi import HTTPException
+
+            raise HTTPException(
+                409, "Use warehouse dispatch and return inspection for pilot stock."
+            )
+
 
         if "asset_id" in updates:
             new_asset_id = updates["asset_id"].strip()

@@ -3,11 +3,13 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from hive.modules.events.models import Event
 from hive.modules.events.repository import EventRepository
 from hive.modules.events.schemas import EventCreate, EventUpdate
+from hive.modules.reservations.models import Reservation
 
 
 class EventNotFoundError(Exception):
@@ -59,12 +61,32 @@ class EventService:
         payload: EventUpdate,
         organization_id: uuid.UUID,
     ) -> Event:
-        event = self.get_event(event_id, organization_id)
+        event = self.db.scalar(select(Event).where(Event.id == event_id).with_for_update())
+        if event is None or event.organization_id != organization_id:
+            raise EventNotFoundError(event_id)
 
         updates = payload.model_dump(exclude_unset=True)
 
-        if any(updates.get(key, True) is None for key in ("name", "venue", "start_date", "end_date", "status")):
+        if any(
+            updates.get(key, True) is None
+            for key in ("name", "venue", "start_date", "end_date", "status")
+        ):
             raise ValueError("Required event fields cannot be null.")
+
+        if any(
+            key in updates and updates[key] != getattr(event, key)
+            for key in ("start_date", "end_date")
+        ) and self.db.scalar(
+            select(Reservation.id)
+            .where(
+                Reservation.event_id == event.id,
+                Reservation.status.in_(
+                    ("reserved", "dispatched", "awaiting_inspection", "inspection_failed")
+                ),
+            )
+            .limit(1)
+        ):
+            raise ValueError("Cancel reservations before changing event dates.")
 
         new_start_date = updates.get("start_date", event.start_date)
         new_end_date = updates.get("end_date", event.end_date)

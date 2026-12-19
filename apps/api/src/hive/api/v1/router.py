@@ -49,3 +49,6 @@ api_router.include_router(organizations_router)
 api_router.include_router(realtime_router)
 api_router.include_router(device_commands_router)
 api_router.include_router(inventory_router)
+
+from hive.modules.reservations.router import router as reservations_router
+api_router.include_router(reservations_router)

@@ -13,6 +13,7 @@ const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
   { label: "Devices", icon: Radio, path: "/devices" },
   { label: "Map", icon: MapPinned, path: "/map" },
+  { label: "Warehouse", icon: CalendarDays, path: "/warehouse" },
   { label: "Events", icon: CalendarDays, path: "/events" },
   { label: "Inventory", icon: Box, path: "/inventory" },
   { label: "Repairs", icon: Wrench, path: "/repairs" },

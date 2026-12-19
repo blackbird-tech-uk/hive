@@ -54,6 +54,10 @@ class AssignmentService:
         ):
             raise ValueError("Device not found or access denied.")
 
+        # The synthetic warehouse pilot must use the separate dispatch transition.
+        if device.serial_number == f"SYNTHETIC-{device.asset_id}" and device.asset_id.startswith("TEST-"):
+            raise ValueError("Use reservation dispatch for synthetic warehouse scanners.")
+
         event = self.event_repository.get_by_id(payload.event_id)
 
         if event is None or event.organization_id != device.organization_id:

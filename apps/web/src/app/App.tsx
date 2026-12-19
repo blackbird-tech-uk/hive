@@ -10,6 +10,7 @@ import {
 } from './AuthContext'
 import { AppShell } from '../components/layout/AppShell'
 import { AppLibraryPage } from '../pages/AppLibrary'
+import { WarehousePage } from '../pages/Warehouse'
 import { EventsPage } from '../pages/Events'
 import { DashboardPage } from '../pages/Dashboard'
 import { DeviceDashboardPage } from '../pages/DeviceDashboard'
@@ -97,6 +98,7 @@ function ProtectedApplication() {
           element={<DevicesPage />}
         />
 
+        <Route path="/warehouse" element={<WarehousePage key={activeOrganization?.id} />} />
         <Route path="/inventory" element={<InventoryPage />} />
         <Route path="/app-library" element={activeOrganization ? <AppLibraryPage key={activeOrganization.id} /> : <section className="placeholder-page"><h1>App Library</h1><p>Select an organisation to manage approved applications.</p></section>} />
 
