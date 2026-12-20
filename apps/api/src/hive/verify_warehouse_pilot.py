@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from hive.modules.reservations.service import DEV_SCOPE
 
-MARKER = "warehouse-pilot-v1-verified"
+MARKER = "warehouse-pilot-v2-bulk-verified"
 
 
 def main():
@@ -165,6 +165,18 @@ def main():
         )
         request("POST", path + "/" + adjacent["id"] + "/cancel")
         request("POST", path + "/" + record["id"] + "/cancel")
+        bulk = {
+            "event_id": future["id"],
+            "start_date": str(start),
+            "end_date": str(end),
+            "device_ids": [devices["UK"]["TEST-UK-002"], devices["UK"]["TEST-UK-010"]],
+        }
+        request("POST", path + "/bulk", bulk, 409)
+        bulk["device_ids"] = [devices["UK"]["TEST-UK-002"], devices["UK"]["TEST-UK-003"]]
+        _, batch = request("POST", path + "/bulk", bulk, 201)
+        assert len(batch) == 2 and all(row["assignment_id"] is None for row in batch)
+        for row in batch:
+            request("POST", path + "/" + row["id"] + "/cancel")
         # PostgreSQL device-row locks must make a simultaneous overlap atomic.
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: request("POST", path, body, expected=None), range(2)))

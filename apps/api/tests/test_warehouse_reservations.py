@@ -221,3 +221,35 @@ def test_dummy_seed_is_idempotent_and_guarded(pilot, monkeypatch):
     monkeypatch.setenv("RAILWAY_PROJECT_ID", "production")
     with pytest.raises(RuntimeError, match="Refusing"):
         seed()
+
+
+def test_bulk_is_atomic(pilot):
+    client, data, factory, _ = pilot
+    org, devices, event, future = data["UK"]
+    path = f"/api/v1/organizations/{org.id}/reservations"
+    body = dict(
+        event_id=str(future.id), start_date=str(future.start_date), end_date=str(future.end_date)
+    )
+    assert (
+        client.post(
+            path + "/bulk", json={**body, "device_ids": [str(devices[0].id), str(devices[2].id)]}
+        ).status_code
+        == 409
+    )
+    assert client.get(path).json() == []
+    assert (
+        client.post(
+            path + "/bulk", json={**body, "device_ids": [str(devices[0].id)] * 2}
+        ).status_code
+        == 422
+    )
+    response = client.post(
+        path + "/bulk", json={**body, "device_ids": [str(d.id) for d in devices[:2]]}
+    )
+    assert response.status_code == 201, response.text
+    assert len(response.json()) == 2
+    assert all(r["assignment_id"] is None for r in response.json())
+    assert (
+        client.post(path + "/bulk", json={**body, "device_ids": [str(devices[0].id)]}).status_code
+        == 409
+    )

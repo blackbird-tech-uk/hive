@@ -71,7 +71,7 @@ def usable(db, device):
         raise HTTPException(409, "Scanner must complete return inspection.")
 
 
-def reserve(db, org, payload):
+def reserve(db, org, payload, *, commit=True):
     device = lock_device(db, payload.device_id, org)
     event = db.scalar(select(Event).where(Event.id == payload.event_id).with_for_update())
     if not event or event.organization_id != org.id:
@@ -94,8 +94,10 @@ def reserve(db, org, payload):
         raise HTTPException(409, "Scanner already has an overlapping reservation.")
     record = Reservation(organization_id=org.id, **payload.model_dump())
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    db.flush()
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 
